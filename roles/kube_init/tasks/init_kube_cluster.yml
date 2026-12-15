@@ -1,0 +1,7 @@
+---
+- name: 初始化第一个控制平面节点
+  ansible.builtin.command:
+    cmd: >- 
+      {{ bin_dir }}/kubeadm init
+      --config {{ work_dir }}/kubeadm-config.yaml
+      --upload-certs

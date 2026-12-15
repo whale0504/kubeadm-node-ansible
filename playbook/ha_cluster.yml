@@ -1,0 +1,42 @@
+- name: 初始化 Kubernetes 集群第一个控制平面节点
+  hosts: "{{ groups.kube_control_plane[0] }}"
+  roles:
+    - role: pre_check
+    - role: bootstrap_os
+    - role: download
+    - role: container_engine
+    - role: local_registry
+    - role: kube_bin
+    - role: kubelet
+    - role: kube_vip
+    - role: kube_init
+    - role: calico
+    - role: cluster_tools
+
+- name: 添加 Kubernetes 集群控制平面节点
+  #serial: 1
+  hosts: "kube_control_plane:!{{ groups['kube_control_plane'][0] }}"
+  roles:
+    - role: pre_check
+    - role: bootstrap_os
+    - role: container_engine
+    - role: kube_bin
+    - role: kubelet
+    - role: kube_vip
+    - role: kube_join
+    - role: cluster_tools
+
+- name: 添加 Kubernetes 集群工作节点
+  hosts: kube_node
+  roles:
+    - role: pre_check
+    - role: bootstrap_os
+    - role: container_engine
+    - role: kube_bin
+    - role: kubelet
+    - role: kube_join
+
+- name: 安装 Kubernetes 集群组件
+  hosts: "{{ groups.kube_control_plane[0] }}"
+  roles:
+    - role: cluster_addons

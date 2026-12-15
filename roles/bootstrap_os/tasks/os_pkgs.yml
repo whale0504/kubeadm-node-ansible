@@ -1,0 +1,59 @@
+---
+- name: "复制 Iso 镜像文件"
+  ansible.builtin.copy:
+    src: "{{ download_base_dir }}/iso/{{ local_iso_name }}"
+    dest: "{{ temp_dir }}/{{ local_iso_name }}"
+    mode: "0644"
+    owner: root
+    group: root
+    remote_src: false
+
+- name: "挂载 Iso镜像文件"
+  ansible.builtin.mount:
+    path: "{{ local_iso_dir }}"
+    src: "{{ temp_dir }}/{{ local_iso_name }}"
+    fstype: iso9660
+    opts: loop,ro
+    state: mounted
+
+- name: "检查挂载是否可用"
+  ansible.builtin.stat:
+    path: "{{ local_iso_dir }}/repodata/repomd.xml"
+  register: _iso_repomd
+
+- name: "检查本地 Iso 仓库元数据状态"
+  ansible.builtin.assert:
+    that:
+      - _iso_repomd.stat.exists
+    fail_msg: "Iso 挂载成功，但未找到 repodata/repomd.xml"
+
+- name: "创建本地 Yum 仓库源"
+  ansible.builtin.copy:
+    dest: "/etc/yum.repos.d/local.repo"
+    mode: "0644"
+    owner: root
+    group: root
+    content: |
+      [local]
+      name=Local Repository
+      baseurl=file://{{ local_iso_dir }}
+      enabled=1
+      gpgcheck=0
+
+- name: "重建 Dnf 缓存"
+  ansible.builtin.command:
+    cmd: dnf clean all
+  changed_when: false
+
+- name: "生成本地仓库缓存"
+  ansible.builtin.command:
+    cmd: dnf --disablerepo="*" --enablerepo="local" makecache
+  changed_when: false
+
+- name: "安装系统依赖包（kubernetes）和运维常用工具包"
+  ansible.builtin.dnf:
+    name: "{{ item }}"
+    state: present
+    disablerepo: "*"
+    enablerepo: "local"
+  loop: "{{ packages.rpms }}"

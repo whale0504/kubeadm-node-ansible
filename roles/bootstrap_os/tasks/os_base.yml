@@ -1,0 +1,118 @@
+- name: "检查 localectl 命令是否存在"
+  ansible.builtin.command: which localectl
+  register: localectl_check
+  changed_when: false
+  failed_when: false
+
+- name: "设置系统编码为 UTF-8"
+  ansible.builtin.shell: localectl set-locale LANG=en_US.UTF-8 || localectl set-locale LANG=zh_CN.UTF-8 || true
+  when: localectl_check.rc == 0
+
+- name: "设置系统时区为 Asia/Shanghai"
+  community.general.timezone:
+    name: Asia/Shanghai
+
+- name: "设置系统主机名"
+  ansible.builtin.hostname:
+    name: "{{ node_hostname }}"
+
+- name: "写入集群主机名映射到 /etc/hosts"
+  ansible.builtin.blockinfile:
+    path: /etc/hosts
+    block: |
+      {% if cluster_mode == 'ha' %}
+      {{ kube_vip_address }} {{ kube_vip_domain }}
+      {% endif %}
+      {{ hostvars[groups.kube_control_plane[0]]['ansible_host'] }} {{ k8s_registry }} {{ kube_vip_registry }} {{ openebs_registry }} {{ metrics_server_registry }} {{ calico_registry }}
+      {% for host in (groups.get('kube_control_plane', []) | union(groups.get('kube_node', []))) %}
+      {{ hostvars[host]['ansible_host'] | default(hostvars[host]['ansible_ssh_host']) | default(host) }} {{ hostvars[host]['node_hostname'] | default(host) }}
+      {% endfor %}
+    marker: "# {mark} kubeadm-node-ansible managed block"
+    state: present
+    backup: yes
+
+- name: "关闭 swap"
+  ansible.builtin.command: swapoff -a
+  when: ansible_swaptotal_mb > 0
+  notify: Remove swap from fstab
+
+- name: "检查 swap.target 是否存在"
+  ansible.builtin.command: systemctl list-unit-files swap.target
+  register: swap_target_check
+  changed_when: false
+  failed_when: false
+
+- name: "停止并屏蔽 swap.target"
+  ansible.builtin.systemd:
+    name: swap.target
+    state: stopped
+    masked: yes
+  when: swap_target_check.rc == 0
+
+- name: "检查 SELinux 是否安装"
+  ansible.builtin.stat:
+    path: /etc/selinux/config
+  register: selinux_config_file
+
+- name: "禁用SELinux"
+  ansible.builtin.lineinfile:
+    path: /etc/selinux/config
+    regexp: '^SELINUX='
+    line: 'SELINUX=disabled'
+  when: selinux_config_file.stat.exists
+
+- name: "检查 setenforce 命令是否存在"
+  ansible.builtin.command: which setenforce
+  register: setenforce_check
+  changed_when: false
+  failed_when: false
+
+- name: "获取当前 SELinux 运行模式"
+  ansible.builtin.command: getenforce
+  register: selinux_current_mode
+  changed_when: false
+  failed_when: false
+
+- name: "立即在运行时禁用 SELinux"
+  ansible.builtin.command: setenforce 0
+  when:
+    - setenforce_check.rc == 0
+    - selinux_current_mode.stdout == "Enforcing"
+
+- name: "关闭并禁用 firewalld"
+  ansible.builtin.systemd:
+    name: firewalld
+    state: stopped
+    enabled: false
+
+- name: "配置 Bash 历史记录设置"
+  ansible.builtin.blockinfile:
+    path: /etc/profile
+    block: |
+      export HISTSIZE=100000
+      export HISTFILESIZE=200000
+      export HISTCONTROL=""
+      export HISTIGNORE=""
+      if [ `who am i| awk '{print $NF}'|awk -F'(' '{print NF}'` -eq 2 ];then
+          unset HISTTIMEFORMAT
+          export HISTTIMEFORMAT="[%F %T]-[`whoami`]- at [`who am i| awk '{print $NF}'`] "
+      else
+          unset HISTTIMEFORMAT
+          export HISTTIMEFORMAT="[%F %T]-[`whoami`]- at [`hostname`] "
+      fi
+      shopt -s histappend
+      PROMPT_COMMAND="history -a; $PROMPT_COMMAND"
+    marker: "# {mark} kubeadm-node-ansible managed block"
+    backup: yes
+
+- name: "配置命令行提示符"
+  ansible.builtin.copy:
+    dest: /etc/profile.d/custom-prompt.sh
+    content: |
+      if [ "$PS1" ]; then
+        PROMPT_DIRTRIM=3
+        PS1='\[\033[01;32m\][\[\033[01;31m\]\u\[\033[01;32m\]@\[\033[01;35m\]\h \[\033[01;32m\]\w\[\033[01;32m\]]\[\033[0m\]\$ '
+      fi
+    mode: '0644'
+    owner: root
+    group: root

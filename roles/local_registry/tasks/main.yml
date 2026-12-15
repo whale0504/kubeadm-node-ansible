@@ -1,0 +1,97 @@
+---
+# tasks file for local_registry
+- name: "检查 80 端口监听状态"
+  ansible.builtin.shell:
+    cmd: ss -H -tln 'sport = :80'
+  register: _check_port_80
+  changed_when: false
+
+- name: "输出检查结果"
+  ansible.builtin.debug:
+    msg: >-
+      {% if _check_port_80.stdout | trim | length > 0 %}
+      80 端口已经被监听，占用信息：{{ _check_port_80.stdout }}
+      {% else %}
+      80 端口未被占用
+      {% endif %}
+
+- name: "80 端口被占用"
+  ansible.builtin.fail:
+    msg: "80 端口被占用，registry 无法部署! "
+  when: _check_port_80.stdout | trim | length > 0
+
+- name: "创建相关目录"
+  ansible.builtin.file:
+    path: "{{ item }}"
+    state: directory
+    mode: '0755'
+    owner: root
+    group: root
+  loop:
+    - "{{ registry_dir }}"
+    - "/etc/registry"
+
+- name: "复制 Registry 安装包"
+  vars:
+    _registry_filename: "{{ (download_files | selectattr('type', 'equalto', 'registry') | first).filename }}"
+    _registry_tarball_path: "{{ download_base_dir }}/files/{{ _registry_filename }}"
+  ansible.builtin.copy:
+    src: "{{ _registry_tarball_path }}"
+    dest: "{{ temp_dir }}/{{ _registry_filename }}"
+    mode: '0755'
+    owner: root
+    group: root
+    force: false
+
+- name: "提取 Registry 二进制文件"
+  vars:
+    _registry_filename: "{{ (download_files | selectattr('type', 'equalto', 'registry') | first).filename }}"
+  ansible.builtin.command:
+    cmd: >
+      tar -zxvf {{ temp_dir }}/{{ _registry_filename }}
+      -C {{ bin_dir }}
+      registry
+    creates: "{{ bin_dir }}/registry"
+
+- name: "设置可执行权限"
+  ansible.builtin.file:
+    path: "{{ bin_dir }}/registry"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: "渲染 Registry 配置文件"
+  ansible.builtin.template:
+    src: "config.yml.j2"
+    dest: "/etc/registry/config.yml"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: "创建 Registry 服务启动文件"
+  ansible.builtin.template:
+    src: "registry.service.j2"
+    dest: "/etc/systemd/system/registry.service"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: "启动 Registry 服务"
+  ansible.builtin.systemd:
+    name: registry
+    state: started
+    enabled: yes
+  
+- name: "等待 Registry 服务就绪"
+  ansible.builtin.command:
+    cmd: >
+      curl -fs http://{{ hostvars[groups.kube_control_plane[0]].ansible_host }}:80/v2/
+  register: _registry_ready_check
+  until: _registry_ready_check.rc == 0
+  retries: 30
+  delay: 10
+  changed_when: false
+
+- name: "Push 镜像到 Registry 仓库"
+  ansible.builtin.import_tasks:
+    file: "push_image.yml"

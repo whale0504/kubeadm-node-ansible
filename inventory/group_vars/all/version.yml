@@ -1,0 +1,23 @@
+### 版本变量（统一存放），兼容性均从github源代码中确认
+# k8s核心组件
+kube_version: "1.35.11"
+kube_pause_version: "3.10.1"
+kube_coredns_version: "1.13.1"
+etcd_version: "3.6.6-0"
+kube_vip_version: "1.2.4"
+containerd_version: "2.3.8"
+cni_plugin_version: "1.7.1"
+runc_version: "1.5.3"
+calico_version: "3.32.4"
+tigera_version: "1.42.8"
+
+# addon components
+openebs_version: "4.6.0"
+metrics_server_version: "0.9.1"
+### tools
+registry_version: "3.1.4"
+crictl_version: "1.35.0"
+helm_version: "3.22.2"
+nerdctl_version: "2.4.3"
+etcdctl_version: "3.6.6"
+calicoctl_version: "3.32.4"

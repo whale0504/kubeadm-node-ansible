@@ -1,0 +1,81 @@
+---
+# vars file for bootstrap_os
+kernel_module:
+  base:
+    - overlay
+    - br_netfilter
+    - ip_tables
+    - xt_set
+    - ipt_set
+    - ipt_rpfilter
+    - ipt_REJECT
+    - ipip
+    - nf_conntrack
+  ipvs:
+    - ip_vs
+    - ip_vs_rr
+    - ip_vs_wrr
+    - ip_vs_lc
+    - ip_vs_lblc
+    - ip_vs_wlc
+    - ip_vs_lblcr
+    - ip_vs_dh
+    - ip_vs_sh
+    - ip_vs_fo
+    - ip_vs_nq
+    - ip_vs_sed
+    - ip_vs_ftp
+packages:
+  rpms:
+   - bash-completion
+   - git
+   - chrony
+   - lvm2
+   - openssl
+   - sudo
+   - bind-utils
+   - conntrack-tools
+   - lz4
+   - nss
+   - nss-tools
+   - expect
+   - vim
+   - wget
+   - tar
+   - curl
+   - ipvsadm
+   - telnet
+   - net-tools
+   - ipset
+   - jq
+   - iptables
+   - sysstat
+   - libseccomp
+   - socat
+   - fuse
+   - ebtables
+   - iproute-tc
+   - tcpdump
+   - nmap
+   - bc
+   - htop
+   - iotop
+   - strace
+   - lsof
+   - tree
+   - ethtool
+   - unzip
+   - fio
+   - iperf3
+   - perf
+   - rsync
+   - lrzsz
+   - screen
+   - traceroute
+  #debs:
+  #  - socat
+  #  - conntrack
+  #  - ipset
+  #  - ebtables
+  #  - chrony
+  #  - ipvsadm

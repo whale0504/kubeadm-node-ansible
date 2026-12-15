@@ -1,0 +1,13 @@
+---
+# tasks file for kube_bin
+- name: "复制 kubelet、kubectl、kubeadm 二进制文件"
+  ansible.builtin.copy:
+    src: "{{ download_base_dir }}/files/{{ (download_files | selectattr('type', 'equalto', item) | first).filename }}"
+    dest: "{{ bin_dir }}/{{ item }}"
+    owner: root
+    group: root
+    mode: '0755'
+  loop:
+    - "kubelet"
+    - "kubectl"
+    - "kubeadm"

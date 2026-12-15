@@ -1,0 +1,5 @@
+runtime-endpoint: unix://{{ containerd_sock }}
+image-endpoint: unix://{{ containerd_sock }}
+timeout: 10
+debug: false
+pull-image-on-create: false

@@ -1,0 +1,56 @@
+### ansible连接
+ansible_python_interpreter: "/usr/bin/python3"
+ansible_user: "root"
+ansible_ssh_port: "22"
+ansible_remote_temp_dir: "/tmp/ansible"
+
+### 集群安装模式（single/ha）
+cluster_mode: "single"
+
+### 全局
+chrony_server: "ntp.aliyun.com"
+chrony_allow_cidr: "192.168.8.0/24"
+bin_dir: "/usr/local/bin"
+temp_dir: "/tmp/kubeadm-node-ansible"
+work_dir: "/etc/kubeadm"
+download_base_dir: "{{ playbook_dir | dirname }}/download"
+local_iso_name: "rocky-9-amd64-rpms.iso"
+local_iso_dir: "/opt/local-iso"
+
+### 本地 registry
+registry_dir: "/data/registry"
+
+### k8s集群
+kube_cluster_name: "kubernetes"
+kube_pod_cidr: "10.244.0.0/16"
+kube_service_cidr: "10.96.0.0/16"
+kube_dns_ip: "10.96.0.10"
+kube_nodeport_range: "30000-35666"
+kube_ca_period: "87600h0m0s"
+kube_cert_period: "43800h0m0s"
+kube_etcd_dir: "/data/etcd"
+kube_proxy_mode: "nftables"
+kube_remove_taint: true
+
+# ha
+kube_ha_type: "vip"
+kube_vip_address: "192.168.8.103"
+kube_vip_domain: "lb.kube.com"
+kube_vip_interface: "ens192"
+
+### cni网络
+cni_network_type: "calico"
+
+### 容器运行时
+cri_container_type: "containerd"
+containerd_root_dir: "/data/containerd"
+containerd_sock: "/run/containerd/containerd.sock"
+
+### local动态存储
+storage_class_enabled: true
+storage_class_type: "openebs"
+storage_class_default: true
+storage_class_path: "/data/openebs/local"
+
+### metrics-server
+metrics_server_enabled: true

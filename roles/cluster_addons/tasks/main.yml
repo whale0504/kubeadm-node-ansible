@@ -1,0 +1,11 @@
+---
+# tasks file for cluster_addons
+- name: "安装 Metrics-server"
+  ansible.builtin.include_tasks:
+    file: "metrics_server.yml"
+  when : metrics_server_enabled | bool
+
+- name: "安装 Openebs"
+  ansible.builtin.include_tasks:
+    file: "openebs.yml"
+  when : storage_class_enabled | bool

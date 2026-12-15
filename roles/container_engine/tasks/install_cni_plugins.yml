@@ -1,0 +1,14 @@
+- name: "创建 CNI 插件目录"
+  ansible.builtin.file:
+    path: /opt/cni/bin
+    state: directory
+    mode: '0755'
+    owner: root
+    group: root
+
+- name: "提取 CNI 插件二进制文件"
+  ansible.builtin.unarchive:
+    src: "{{ download_base_dir }}/files/{{ (download_files | selectattr('type', 'equalto', 'cni-plugins') | first).filename }}"
+    dest: /opt/cni/bin
+    remote_src: false
+    mode: '0755'

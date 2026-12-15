@@ -1,0 +1,27 @@
+apiVersion: operator.tigera.io/v1
+kind: Installation
+metadata:
+  name: default
+spec:
+  calicoNetwork:
+    linuxDataplane: Nftables
+    bgp: Enabled
+    nodeAddressAutodetectionV4:
+      kubernetes: NodeInternalIP
+    ipPools:
+    - name: default-ipv4-ippool
+      blockSize: 26
+      cidr: {{ kube_pod_cidr }}
+      encapsulation: None
+      natOutgoing: Enabled
+      nodeSelector: all()
+  nodeUpdateStrategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 1
+---
+apiVersion: operator.tigera.io/v1
+kind: APIServer
+metadata:
+  name: default
+spec: {}

@@ -1,0 +1,17 @@
+- name: "设置时间同步服务上游源"
+  ansible.builtin.set_fact:
+    _chrony_upstream: >-
+      {% if chrony_server | length > 0 %}
+      {{ chrony_server }}
+      {% else %}
+      {{ hostvars[groups['kube_control_plane'][0]].ansible_host }}
+      {% endif %}
+    _is_chrony_server: >-
+      {{ (chrony_server | length == 0) and (inventory_hostname == groups['kube_control_plane'][0]) }}
+
+- name: "配置并重启时间同步服务"
+  ansible.builtin.template:
+    src: chrony.conf.j2
+    dest: /etc/chrony.conf
+  notify:
+    Restart chronyd service

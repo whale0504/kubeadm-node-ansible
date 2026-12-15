@@ -1,0 +1,4 @@
+---
+# defaults file for bootstrap_os
+chrony_enabled: true
+packages_enabled: true

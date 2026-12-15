@@ -1,0 +1,18 @@
+k8s_cluster:
+  children:
+    # control_plan节点只支持1个或者3个，其他数量不支持
+    kube_control_plane:
+      hosts:
+        master01:
+          ansible_host: 192.168.8.100
+          node_hostname: "node01-test-13x4"
+ 
+    # node节点支持任意数量
+    kube_node:
+      hosts:
+    #    worker01:
+    #      ansible_host: 192.168.213.111
+    #      node_hostname: "node02-test-13x4"
+    #    worker02:
+    #      ansible_host: 192.168.213.112
+    #      node_hostname: "node03-test-13x4"

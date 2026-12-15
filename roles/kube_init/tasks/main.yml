@@ -1,0 +1,17 @@
+---
+# tasks file for kube_init
+- name: "初始化 Kubernetes 集群前置任务"
+  ansible.builtin.import_tasks: 
+    file: init_kube_pre.yml
+
+- name: "初始化 Kubernetes 集群第一个控制平面节点"
+  ansible.builtin.import_tasks: 
+    file: init_kube_cluster.yml
+
+- name: "初始化 Kubernetes 集群后置任务"
+  ansible.builtin.import_tasks: 
+    file: init_kube_post.yml
+
+- name: "生成并保存 Kubernetes 集群 Join 凭证文件"
+  ansible.builtin.import_tasks: 
+    file: init_kube_secret.yml

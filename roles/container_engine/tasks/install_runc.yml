@@ -1,0 +1,7 @@
+- name: "复制 runc 二进制文件"
+  ansible.builtin.copy:
+    src: "{{ download_base_dir }}/files/{{ (download_files | selectattr('type', 'equalto', 'runc') | first).filename }}"
+    dest: "{{ bin_dir }}/runc"
+    mode: '0755'
+    owner: root
+    group: root

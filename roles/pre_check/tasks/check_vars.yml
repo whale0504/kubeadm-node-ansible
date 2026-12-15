@@ -1,0 +1,29 @@
+---
+- block:
+  - name: "检查集群部署模式是否受支持"
+    ansible.builtin.assert:
+      that:
+        - cluster_mode in supported_cluster_mode
+      success_msg: "集群模式检查通过，当前集群模式为 {{ cluster_mode }}"
+      fail_msg: "集群模式检查未通过，当前集群模式为 {{ cluster_mode }}，不支持"
+
+  - name: "检查 kube-proxy 代理模式是否受支持"
+    ansible.builtin.assert:
+      that:
+        - kube_proxy_mode in supported_kube_proxy_mode
+      success_msg: "kube-proxy 模式检查通过，当前模式为 {{ kube_proxy_mode }}"
+      fail_msg: "kube-proxy 模式检查未通过，当前模式为 {{ kube_proxy_mode }}，不支持"
+
+  - name: "检查 Control Plane 节点数量是否符合部署要求"
+    ansible.builtin.assert:
+      that:
+        - (cluster_mode == "single" and groups.kube_control_plane | length == 1) or
+          (cluster_mode == "ha" and groups.kube_control_plane | length == 3)
+      fail_msg: >-
+        Control Plane 节点数量不符合部署要求。
+        当前模式：{{ cluster_mode }}，
+        当前节点数量：{{ groups.kube_control_plane | length }}
+      success_msg: >-
+        Control Plane 节点数量检查通过，
+        当前模式：{{ cluster_mode }}，
+        当前节点数量：{{ groups.kube_control_plane | length }}

@@ -1,0 +1,12 @@
+download/charts/*
+!download/charts/.gitkeep
+download/files/*
+!download/files/.gitkeep
+download/images/*
+!download/images/.gitkeep
+download/iso/*
+!download/iso/.gitkeep
+facts_cache/*
+!facts_cache/.gitkeep
+logs/*
+!logs/.gitkeep

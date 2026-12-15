@@ -1,0 +1,26 @@
+---
+- name: "加入 Control Plane 节点"
+  ansible.builtin.command:
+    cmd: >-
+      {{ bin_dir }}/kubeadm join
+      {{ _join_info._kube_join_endpoint }}
+      --token {{ _join_info._kube_join_token }}
+      --discovery-token-ca-cert-hash {{ _join_info._kube_join_ca_hash }}
+      --control-plane
+      --apiserver-advertise-address {{ ansible_host }}
+      --certificate-key {{ _join_info._kube_join_cert_key }}
+  when:
+    - cluster_mode == "ha"
+    - "'kube_control_plane' in group_names"
+    - inventory_hostname != groups['kube_control_plane'][0]
+    - _join_info._kube_join_cert_key | default('') | length > 0
+
+- name: 加入 Node 节点
+  ansible.builtin.command:
+    cmd: >-
+      {{ bin_dir }}/kubeadm join
+      {{ _join_info._kube_join_endpoint }}
+      --token {{ _join_info._kube_join_token }}
+      --discovery-token-ca-cert-hash {{ _join_info._kube_join_ca_hash }}
+  when:
+    - "'kube_node' in group_names"

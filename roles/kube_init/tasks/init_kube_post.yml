@@ -1,0 +1,63 @@
+---
+- name: "检查 Kubectl 二进制文件是否存在"
+  ansible.builtin.stat:
+    path: "{{ bin_dir }}/kubectl"
+  register: _kubectl_bin_stat
+
+- name: "验证 Kubectl 二进制文件是否可用"
+  ansible.builtin.assert:
+    that:
+      - _kubectl_bin_stat.stat.exists
+      - _kubectl_bin_stat.stat.isreg
+      - _kubectl_bin_stat.stat.executable
+    fail_msg: >-
+      Kubectl 二进制文件不存在或不可执行
+    success_msg: "Kubectl 二进制文件检查通过"
+
+- name: "配置 Kubectl 客户端集群访问凭证"
+  ansible.builtin.shell: |
+    mkdir -p $HOME/.kube
+    cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+    chown $(id -u):$(id -g) $HOME/.kube/config
+
+- name: "等待 apiserver 健康接口返回 ok"
+  ansible.builtin.command: "{{ bin_dir }}/kubectl get --raw {{ item.path }}"
+  register: _apiserver_health_check
+  changed_when: false
+  retries: 12
+  delay: 5
+  until: _apiserver_health_check.stdout | trim == "ok"
+  loop:
+    - { path: "/healthz" }
+    - { path: "/livez" }
+    - { path: "/readyz" }
+  loop_control:
+    label: "{{ item.path }}"
+
+- name: "恢复 Kube-vip 静态 Pod 的 Kubeconfig 配置"
+  ansible.builtin.shell: | 
+    sed -i 's#path: /etc/kubernetes/super-admin.conf#path: /etc/kubernetes/admin.conf#' \
+          /etc/kubernetes/manifests/kube-vip.yaml
+  when: cluster_mode == "ha"
+
+- name: "等待 Kube-vip 恢复"
+  block:
+    - name: "等待 Kubelet 更新静态 Pod"
+      ansible.builtin.pause:
+        seconds: 30
+    - name: "等待 Kube-vip VIP 端口就绪"
+      ansible.builtin.wait_for:
+        host: "{{ kube_vip_address }}"
+        port: "6443"
+        state: started
+        timeout: 120
+    - name: "等待 Kubernetes API 就绪"
+      ansible.builtin.command: "{{ bin_dir }}/kubectl get nodes"
+      environment:
+        KUBECONFIG: /etc/kubernetes/admin.conf
+      register: _api_ready_check
+      until: _api_ready_check is succeeded
+      retries: 12
+      delay: 5
+      changed_when: false
+  when: cluster_mode == "ha"

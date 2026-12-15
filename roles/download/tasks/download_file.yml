@@ -1,0 +1,8 @@
+- name: "下载、校验所有文件资源包"
+  ansible.builtin.get_url:
+    url: "{{ item.url }}"
+    dest: "{{ download_base_dir }}/files/{{ item.filename }}"
+    checksum: "sha256:{{ item.sha256 }}"
+    force: no
+    timeout: "{{ download_timeout }}"
+  loop: "{{ download_files }}"

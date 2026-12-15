@@ -1,0 +1,47 @@
+---
+# tasks file for kubelet
+- name: "检查 Kubelet 二进制文件是否存在"
+  ansible.builtin.stat:
+    path: "{{ bin_dir }}/kubelet"
+  register: _kubelet_bin_stat
+
+- name: "验证 Kubelet 二进制文件是否可用"
+  ansible.builtin.assert:
+    that:
+      - _kubelet_bin_stat.stat.exists
+      - _kubelet_bin_stat.stat.isreg
+      - _kubelet_bin_stat.stat.executable
+    fail_msg: >-
+      kubelet 二进制文件不存在或不可执行
+    success_msg: "kubelet 二进制文件检查通过"
+
+- name: "创建 Kubelet 服务目录"
+  ansible.builtin.file:
+    path: /usr/lib/systemd/system/kubelet.service.d
+    state: directory
+    mode: '0755'
+    owner: root
+    group: root
+
+- name: "渲染 Kubelet 配置文件"
+  ansible.builtin.template:
+    src: 10-kubeadm.conf.j2
+    dest: /usr/lib/systemd/system/kubelet.service.d/10-kubeadm.conf
+    mode: '0644'
+
+- name: "渲染 Kubelet 环境变量配置文件"
+  ansible.builtin.template:
+    src: kubelet-env.j2
+    dest: /etc/sysconfig/kubelet
+    mode: '0644'
+
+- name: "启动 Kubelet 服务"
+  ansible.builtin.template:
+    src: kubelet.service.j2
+    dest: /usr/lib/systemd/system/kubelet.service
+    mode: '0644'
+  notify:
+    Restart Kubelet service
+
+- name: "立即执行已通知的 Handler"
+  ansible.builtin.meta: flush_handlers

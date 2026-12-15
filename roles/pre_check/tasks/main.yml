@@ -1,0 +1,9 @@
+---
+# tasks file for pre_check
+- name: "检查操作系统环境"
+  ansible.builtin.import_tasks:
+    file: check_os.yml
+
+- name: "检查部署变量配置"
+  ansible.builtin.import_tasks:
+    file: check_vars.yml

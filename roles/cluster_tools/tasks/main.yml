@@ -1,0 +1,21 @@
+---
+# tasks file for helper_tools
+- name: "安装 helm"
+  ansible.builtin.import_tasks:
+    file: install_helm.yml
+
+- name: "安装 nerdctl"
+  ansible.builtin.import_tasks:
+    file: install_nerdctl.yml
+
+- name: "安装 etcdctl"
+  ansible.builtin.import_tasks:
+    file: install_etcdctl.yml
+
+- name: "安装 crictl"
+  ansible.builtin.import_tasks:
+    file: install_crictl.yml
+
+- name: "安装 calicoctl"
+  ansible.builtin.import_tasks:
+    file: install_calicoctl.yml

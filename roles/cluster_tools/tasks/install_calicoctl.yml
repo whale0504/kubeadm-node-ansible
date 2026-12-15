@@ -1,0 +1,40 @@
+---
+- name: "动态提取安装文件信息，当前操作对象 {{ (download_files | selectattr('type','equalto','calicoctl') | list | first).filename }}"
+  ansible.builtin.set_fact:
+    _calicoctl_path: "{{ download_base_dir }}/files/{{ (download_files | selectattr('type','equalto','calicoctl') | list | first).filename }}"
+    _calicoctl_name: "{{ (download_files | selectattr('type','equalto','calicoctl') | list | first).filename }}"
+
+- name: "复制安装文件，当前操作对象 {{ _calicoctl_name }}"
+  ansible.builtin.copy:
+    src: "{{ _calicoctl_path }}"
+    dest: "{{ temp_dir }}/{{ _calicoctl_name }}"
+    mode: '0755'
+    owner: root
+    group: root
+
+- name: "移动安装文件，当前操作对象 {{ _calicoctl_name }}"
+  ansible.builtin.copy:
+    src: "{{ temp_dir }}/{{ _calicoctl_name }}"
+    dest: "{{ bin_dir }}/calicoctl"
+    remote_src: true
+    mode: '0755'
+    owner: root
+    group: root
+
+- name: "设置执行权限，当前操作对象 {{ _calicoctl_name }}"
+  ansible.builtin.file:
+    path: "{{ bin_dir }}/calicoctl"
+    owner: root
+    group: root
+    mode: '0755'
+
+- name: "收集版本信息，当前操作对象 {{ _calicoctl_name }}"
+  ansible.builtin.command: "{{ bin_dir}}/calicoctl version"
+  register: _calicoctl_version_out
+  changed_when: false
+  failed_when: false
+
+- name: "输出版本信息，当前操作对象 {{ _calicoctl_name }}"
+  ansible.builtin.debug:
+    msg:
+      - "{{ _calicoctl_version_out.stdout_lines }}"

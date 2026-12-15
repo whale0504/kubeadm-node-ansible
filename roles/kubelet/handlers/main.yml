@@ -1,0 +1,8 @@
+---
+# handlers file for kubelet
+- name: Restart Kubelet service
+  systemd:
+    name: kubelet
+    state: restarted
+    enabled: yes
+    daemon_reload: yes

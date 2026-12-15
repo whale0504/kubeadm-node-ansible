@@ -1,0 +1,54 @@
+---
+# tasks file for calico
+- name: "复制  CRD 资源文件"
+  ansible.builtin.copy:
+    src: "v1_crd_projectcalico_org.yaml"
+    dest: "{{ work_dir }}/v1_crd_projectcalico_org.yaml"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: "生成 Tigera Operator 资源文件"
+  ansible.builtin.template:
+    src: tigera-operator.yaml.j2
+    dest: "{{ work_dir }}/tigera-operator.yaml"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: "安装自定义资源定义（crd）"
+  ansible.builtin.command: "{{ bin_dir }}/kubectl create -f {{ work_dir }}/v1_crd_projectcalico_org.yaml"
+
+- name: "安装 Tigera Operator 控制器"
+  ansible.builtin.command: "{{ bin_dir }}/kubectl create -f {{ work_dir }}/tigera-operator.yaml"
+
+- name: "等待 Tigera Operator 就绪"
+  ansible.builtin.command: >
+    {{ bin_dir }}/kubectl wait --for=condition=ready pods
+    -n tigera-operator -l name=tigera-operator --timeout=10s
+  register: _tigera_operator_ready_check
+  until: _tigera_operator_ready_check.rc == 0
+  retries: 30
+  delay: 10
+  changed_when: false
+
+- name: "生成 calico 自定义资源文件"
+  ansible.builtin.template:
+    src: custom-resources.yaml.j2
+    dest: "{{ work_dir }}/custom-resources.yaml"
+    owner: root
+    group: root
+    mode: '0644'
+
+- name: "安装 calico 网络插件"
+  ansible.builtin.command: "{{ bin_dir }}/kubectl apply -f {{ work_dir }}/custom-resources.yaml"
+
+- name: "等待 calico 所有组件就绪"
+  ansible.builtin.command: >
+    {{ bin_dir }}/kubectl wait --for=condition=ready pods --all
+    -n calico-system --timeout=10s
+  register: _calico_system_ready_check
+  until: _calico_system_ready_check.rc == 0
+  retries: 30
+  delay: 10
+  changed_when: false

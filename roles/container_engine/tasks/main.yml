@@ -1,0 +1,19 @@
+---
+# tasks file for container_engine
+- name: "安装 Runc"
+  ansible.builtin.include_tasks: 
+    file: install_runc.yml
+  when: cri_container_type == "containerd"
+
+- name: "安装 CNI 插件"
+  ansible.builtin.include_tasks: 
+    file: install_cni_plugins.yml
+  when: cri_container_type == "containerd"
+
+- name: "安装 Containerd"
+  ansible.builtin.include_tasks: 
+    file: install_containerd.yml  
+  when: cri_container_type == "containerd"
+
+- name: "立即执行已通知的 Handler"
+  ansible.builtin.meta: flush_handlers

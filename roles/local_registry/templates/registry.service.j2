@@ -1,0 +1,16 @@
+[Unit]
+Description=Docker Registry v3 (v2)
+After=network.target
+
+[Service]
+Type=simple
+Restart=always
+Environment="OTEL_TRACES_EXPORTER=none"
+ExecStart={{ bin_dir }}/registry serve /etc/registry/config.yml
+User=root
+LimitNOFILE=65536
+CPUQuota=30%
+MemoryLimit=2G
+
+[Install]
+WantedBy=multi-user.target

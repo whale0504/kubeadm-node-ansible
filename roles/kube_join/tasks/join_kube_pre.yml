@@ -1,0 +1,47 @@
+---
+- name: "获取 Kubernetes Join 凭证文件"
+  ansible.builtin.slurp:
+    src: "{{ work_dir }}/.kube_join_credential.yaml"
+  delegate_to: "{{ groups.kube_control_plane[0] }}"
+  register: _raw_join_info
+    
+- name: "解析 Kubernetes Join 凭证"
+  ansible.builtin.set_fact:
+    _join_info: "{{ _raw_join_info.content | b64decode | from_yaml }}"
+
+- name: "Debug Kubernetes Join 凭证信息"
+  ansible.builtin.debug:
+    msg: "{{ _join_info }}"
+
+- name: "检查 Kubeadm 二进制文件是否存在"
+  ansible.builtin.stat:
+    path: "{{ bin_dir }}/kubeadm"
+  register: _kubeadm_bin_stat
+
+- name: "验证 Kubeadm 二进制文件是否可用"
+  ansible.builtin.assert:
+    that:
+      - _kubeadm_bin_stat.stat.exists
+      - _kubeadm_bin_stat.stat.isreg
+      - _kubeadm_bin_stat.stat.executable
+    fail_msg: >-
+      Kubeadm 二进制文件不存在或不可执行
+    success_msg: "Kubeadm 二进制文件检查通过"
+
+- name: "验证 Kubernetes Join 凭证"
+  ansible.builtin.assert:
+    that:
+      - _join_info._kube_join_token | default('') | length > 0
+      - _join_info._kube_join_ca_hash | default('') is match('^sha256:[a-fA-F0-9]{64}$')
+      - _join_info._kube_join_endpoint | default('') | length > 0
+    fail_msg: "Kubernetes Join 凭证缺失或格式不正确"
+
+- name: "验证 Control Plane Join 凭证"
+  ansible.builtin.assert:
+    that:
+      - _join_info._kube_join_cert_key | default('') is match('^[a-fA-F0-9]{64}$')
+    fail_msg: "Control Plane Certificate Key 缺失或格式不正确"
+  when:
+    - cluster_mode == "ha"
+    - "'kube_control_plane' in group_names"
+    - inventory_hostname != groups['kube_control_plane'][0]

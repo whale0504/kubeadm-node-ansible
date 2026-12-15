@@ -1,0 +1,30 @@
+---
+- name: "初始化路径变量，当前操作对象为 {{ _image_item.image }}"
+  ansible.builtin.set_fact:
+    _imagetar_path: "{{ download_base_dir }}/images/{{ _image_item.image | replace('/', '_') | replace(':', '_') }}.tar"  
+
+- name: "校验镜像文件 sha256，当前操作对象为 {{ _image_item.image }}"
+  ansible.builtin.stat:
+    path: "{{ _imagetar_path }}"
+    checksum_algorithm: sha256
+  register: _image_sha256_stat
+
+- name: "判断镜像文件是否完整，当前操作对象为 {{ _image_item.image }}"
+  ansible.builtin.set_fact:
+    _is_image_valid: "{{ _image_sha256_stat.stat.exists and (_image_sha256_stat.stat.checksum == _image_item.sha256) }}"
+
+- name: "删除不完整的镜像文件，当前操作对象为 {{ _image_item.image }}"
+  ansible.builtin.file:
+    path: "{{ _imagetar_path }}"
+    state: absent
+  when:
+    - _image_sha256_stat.stat.exists
+    - not (_is_image_valid | bool)
+
+- name: "拉取镜像并保存镜像文件，当前操作对象为 {{ _image_item.image }}"
+  ansible.builtin.shell: |
+    set -o pipefail
+    docker pull {{ _image_item.image }}
+    docker save -o {{ _imagetar_path }} {{ _image_item.image }}
+  when: not (_is_image_valid | bool)
+  changed_when: true

@@ -1,0 +1,17 @@
+---
+# tasks file for kube_vip
+- name: "创建 Manifests 文件夹"
+  ansible.builtin.file:
+    path: /etc/kubernetes/manifests
+    state: directory
+    mode: '0755'
+    owner: root
+    group: root
+
+- name: "渲染 Kube-Vip 静态文件"
+  ansible.builtin.template:
+    src: kube-vip.yaml.j2
+    dest: /etc/kubernetes/manifests/kube-vip.yaml
+    mode: '0644'
+    owner: root
+    group: root

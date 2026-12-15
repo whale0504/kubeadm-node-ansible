@@ -1,0 +1,13 @@
+---
+# handlers file for bootstrap_os
+- name: Remove swap from fstab
+  ansible.builtin.replace:
+    path: /etc/fstab
+    regexp: '^(?!\s*#)\s*(\S+)\s+(\S+)\s+swap\b(.*)$'
+    replace: '# \1 \2 swap\3  # Disabled for Kubelet'
+
+- name: Restart chronyd service
+  ansible.builtin.systemd:
+    name: chronyd
+    state: restarted
+    enabled: yes

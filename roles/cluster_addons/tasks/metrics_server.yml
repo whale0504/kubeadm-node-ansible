@@ -1,0 +1,19 @@
+---
+- name: "渲染 metrics-server 安装文件"
+  ansible.builtin.template:
+    src: components.yaml.j2
+    dest: "{{ work_dir }}/components.yaml"
+
+- name: "安装 metrics-server"
+  ansible.builtin.shell: "{{ bin_dir }}/kubectl apply -f {{ work_dir }}/components.yaml"
+
+- name: "等待 metrics-server 就绪"
+  ansible.builtin.command:
+    cmd: >
+      {{ bin_dir }}/kubectl wait --for=condition=ready pods
+      -n kube-system -l k8s-app=metrics-server --timeout=10s
+  register: _metrics_ready_check
+  until: _metrics_ready_check.rc == 0
+  retries: 30
+  delay: 10
+  changed_when: false

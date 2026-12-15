@@ -1,0 +1,26 @@
+---
+- name: "收集当前节点全局服务信息"
+  ansible.builtin.service_facts:
+
+- name: "判断 NetworkManager 是否存在并且运行"
+  ansible.builtin.set_fact:
+    _nm_is_running: >-
+      {{
+        'NetworkManager.service' in ansible_facts.services and
+        ansible_facts.services['NetworkManager.service'].state == 'running'
+      }}
+
+- name: "复制 calico.conf 文件"
+  ansible.builtin.copy:
+    src: calico.conf
+    dest: /etc/NetworkManager/conf.d/calico.conf
+    owner: root
+    group: root
+    mode: '0644'
+  when: _nm_is_running
+
+- name: "重新加载 NetworkManager 服务"
+  ansible.builtin.service:
+    name: NetworkManager
+    state: reloaded
+  when: _nm_is_running

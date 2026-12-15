@@ -1,0 +1,14 @@
+version: 0.1
+log:
+  level: info
+storage:
+  filesystem:
+    rootdirectory: {{ registry_dir }}
+http:
+  addr: :80
+  headers:
+    X-Content-Type-Options: [nosniff]
+auth: {}
+middlewares: {}
+notifications:
+  endpoints: []

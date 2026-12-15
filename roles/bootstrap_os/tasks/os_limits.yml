@@ -1,0 +1,31 @@
+---
+- name: "检查 limits.conf 备份"
+  ansible.builtin.stat:
+    path: /etc/security/limits.conf-bootstrap-os.bak
+  register: limits_bak
+
+- name: "备份 limits.conf"
+  ansible.builtin.copy:
+    src: /etc/security/limits.conf
+    dest: /etc/security/limits.conf-bootstrap-os.bak
+    remote_src: true
+  when: not limits_bak.stat.exists
+
+- name: "创建 limits.conf"
+  ansible.builtin.blockinfile:
+    path: /etc/security/limits.conf
+    marker: "# {mark} kubeadm-node-ansible managed block"
+    block: |
+      root soft nofile 655350
+      root hard nofile 655350
+      * soft nofile 655350
+      * hard nofile 655350
+      * soft nproc  655350
+      * hard nproc  655350
+      * soft stack unlimited
+      * hard stack unlimited
+      * soft core unlimited
+      * hard core unlimited
+    owner: root
+    group: root
+    mode: '0644'

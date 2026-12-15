@@ -1,0 +1,85 @@
+---
+- name: "检查系统架构是否符合要求"
+  ansible.builtin.assert:
+    that:
+      - ansible_architecture in supported_architectures
+    success_msg: "系统架构检查通过，当前架构为 {{ ansible_architecture }}"
+    fail_msg: "系统架构检查未通过，当前架构为 {{ ansible_architecture }}，不支持（支持列表：{{  supported_architectures | join(',') }}）"
+
+- name: "检查操作系统发行版是否受支持"
+  ansible.builtin.assert:
+    that:
+      - ansible_distribution in supported_os_distributions
+    success_msg: "操作系统发行版检查通过，当前发行版为 {{ ansible_distribution }}"
+    fail_msg: "操作系统发行版检查未通过，当前发行版为 {{ ansible_distribution }}，不支持（支持列表：{{  supported_os_distributions | join(',') }}）"
+
+- name: "检查系统内存是否满足最低要求"
+  ansible.builtin.assert:
+    that:
+      - ansible_memtotal_mb >= min_memory_mb
+    success_msg: "系统内存检查通过，当前内存为 {{ ansible_memtotal_mb }} MB"
+    fail_msg: "系统内存检查未通过，当前内存为 {{ ansible_memtotal_mb }} MB，不满足最低要求 {{ min_memory_mb }} MB"
+
+- name: "检查系统 CPU 逻辑核心数是否满足最低要求"
+  ansible.builtin.assert:
+    that:
+      - ansible_processor_vcpus >= min_vcpu_cores
+    success_msg: "CPU 逻辑核心数检查通过，当前 CPU 逻辑核心数为 {{ ansible_processor_vcpus }}"
+    fail_msg: "CPU 逻辑核心数检查未通过，当前 CPU 逻辑核心数为 {{ ansible_processor_vcpus }}，不满足最低要求 {{ min_vcpu_cores }}"
+
+- name: "检查 Linux 内核版本是否满足最低要求"
+  ansible.builtin.assert:
+    that:
+      - ansible_kernel is version(min_kernel_version, '>=')
+    success_msg: "内核版本检查通过，当前内核版本为 {{ ansible_kernel }}"
+    fail_msg: "内核版本检查未通过，当前内核版本为 {{ ansible_kernel }}，不满足最低要求 {{ min_kernel_version }}"
+
+- name: "检查系统 DNS 地址是否设置"
+  ansible.builtin.assert:
+    that:
+      - ansible_dns.nameservers is defined
+      - ansible_dns.nameservers | length > 0
+    success_msg: "DNS 地址检查通过，当前 DNS 地址为{{ ansible_dns.nameservers }}"
+    fail_msg: "DNS 地址检查未通过，当前未设置 DNS 地址"
+
+- name: "检查系统根目录分区是否满足最低要求"
+  ansible.builtin.assert:
+    that: >-
+      (ansible_mounts | selectattr('mount', 'equalto', '/') | map(attribute='size_total') | first | default(0))
+      >= (min_disk_gb | int) * 1024 * 1024 * 1024
+    success_msg: "根目录分区检查通过，当前根目录分区空间为 {{ (ansible_mounts | selectattr('mount', 'equalto', '/') | map(attribute='size_total') | first / (1024 * 1024 * 1024)) | round(2) }} GB"
+    fail_msg: "根目录磁分区检查未通过，当前根目录分区空间为 {{ (ansible_mounts | selectattr('mount', 'equalto', '/') | map(attribute='size_total') | first / (1024 * 1024 * 1024)) | round(2) }} GB，不满足最低要求 {{ min_disk_gb }} GB"
+
+- name: "获取 /sys/fs/cgroup 文件系统类型"
+  ansible.builtin.command: stat -fc %T /sys/fs/cgroup/
+  register: cgroup_fs_type
+  failed_when: false
+
+- name: "自动判断 cgroup 版本并赋值"
+  ansible.builtin.set_fact:
+    cgroup_version: >-
+      {{
+        "unknown" if cgroup_fs_type.rc != 0
+        else "v2" if cgroup_fs_type.stdout | trim == "cgroup2fs"
+        else "v1" if cgroup_fs_type.stdout | trim == "tmpfs"
+        else "unknown"
+      }}
+
+- name: "检查 cgroup 版本是否受支持"
+  ansible.builtin.assert:
+    that:
+      - cgroup_version != "unknown"
+      - cgroup_version in supported_cgroup_versions
+    success_msg: "cgroup 版本检查通过，当前为 {{ cgroup_version }}"
+    fail_msg: >-
+      cgroup 检查异常或不满足要求。
+      识别结果：{{ cgroup_version }}，
+      支持列表：{{ supported_cgroup_versions | join(',') }}，
+      stat 返回码：{{ cgroup_fs_type.rc }}，
+      stat 原始输出：{{ cgroup_fs_type.stdout | trim }}
+
+- name: "检查系统默认网关是否配置"
+  ansible.builtin.assert:
+    that: ansible_default_ipv4.gateway is defined
+    success_msg: "系统默认网关检查通过，当前配置 {{ ansible_default_ipv4.gateway }}"
+    fail_msg: "系统默认网关检查未通过，请检查网络配置"

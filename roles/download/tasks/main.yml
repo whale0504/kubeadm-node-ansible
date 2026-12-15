@@ -1,0 +1,12 @@
+---
+# tasks file for download
+- name: "下载、校验所有文件资源包"
+  ansible.builtin.import_tasks:
+    file: download_file.yml
+
+- name: "下载、校验镜像文件包"
+  ansible.builtin.include_tasks:
+    file: download_image.yml
+  loop: "{{ download_images }}"
+  loop_control:
+    loop_var: _image_item

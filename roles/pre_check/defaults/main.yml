@@ -1,0 +1,12 @@
+---
+# defaults file for pre_check
+supported_os_distributions: ["Rocky"]
+supported_architectures: ["x86_64"]
+supported_cluster_mode: ["single", "ha"]
+supported_cgroup_versions: ["v2"]
+supported_kube_proxy_mode: ["nftables"]
+
+min_memory_mb: 3072
+min_vcpu_cores: 2
+min_disk_gb: 30
+min_kernel_version: 5.13

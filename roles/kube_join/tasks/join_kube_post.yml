@@ -1,0 +1,77 @@
+---
+- name: "验证 Kubernetes 集群扩容状态"
+  block:
+    - name: 检查 kubectl 二进制文件是否存在
+      ansible.builtin.stat:
+        path: "{{ bin_dir }}/kubectl"
+      register: _kubectl_bin_stat
+
+    - name: 验证 kubectl 二进制文件是否可用
+      ansible.builtin.assert:
+        that:
+          - _kubectl_bin_stat.stat.exists
+          - _kubectl_bin_stat.stat.isreg
+          - _kubectl_bin_stat.stat.executable
+        fail_msg: >-
+          kubectl 二进制文件不存在或不可执行：
+          {{ bin_dir }}/kubectl
+        success_msg: "kubectl 二进制文件检查通过"
+
+    - name: "配置 Kubectl 客户端集群访问凭证"
+      ansible.builtin.shell: |
+        mkdir -p $HOME/.kube
+        cp -i /etc/kubernetes/admin.conf $HOME/.kube/config
+        chown $(id -u):$(id -g) $HOME/.kube/config
+
+    - name: "刷新 Kubernetes 集群状态"
+      ansible.builtin.pause:
+        seconds: 60
+
+    - name: "等待 Kubernetes 所有节点就绪"
+      ansible.builtin.command:
+        cmd: >-
+          {{ bin_dir }}/kubectl wait
+          --for=condition=Ready nodes --all
+          --timeout=10s
+      environment:
+        KUBECONFIG: /root/.kube/config
+      register: _kube_nodes_ready_check
+      until: _kube_nodes_ready_check.rc == 0
+      retries: 30
+      delay: 10
+      changed_when: false
+
+    - name: "删除 Control Plane 节点调度污点"
+      ansible.builtin.command:
+        cmd: >-
+          {{ bin_dir }}/kubectl taint nodes {{ item }}
+          node-role.kubernetes.io/control-plane:NoSchedule-
+      environment:
+        KUBECONFIG: /root/.kube/config
+      loop: "{{ groups['kube_control_plane'][1:] }}"
+      register: _control_plane_taint_result
+      changed_when: _control_plane_taint_result.rc == 0
+      when:
+        - kube_remove_taint | default(false) | bool
+
+    - name: "等待 Kubernetes 所有运行中的 Pod 就绪"
+      ansible.builtin.shell: |
+        set -o pipefail
+        {{ bin_dir }}/kubectl get pods -A \
+          --field-selector=status.phase=Running \
+          -o jsonpath='{range .items[*]}{.metadata.namespace}{" "}{.metadata.name}{"\n"}{end}' \
+        | while read -r namespace pod; do
+            {{ bin_dir }}/kubectl wait \
+              --for=condition=Ready \
+              "pod/${pod}" \
+              -n "${namespace}" \
+              --timeout=10s || exit 1
+          done
+      environment:
+        KUBECONFIG: /root/.kube/config
+      register: _kube_pods_ready_check
+      until: _kube_pods_ready_check.rc == 0
+      retries: 30
+      delay: 10
+      changed_when: false
+  delegate_to: "{{ groups['kube_control_plane'][0] }}"

@@ -1,0 +1,10 @@
+- name: 添加 Kubernetes 集群工作节点
+  hosts: kube_node
+  #serial: 1
+  roles:
+    - role: pre_check
+    - role: bootstrap_os
+    - role: container_engine
+    - role: kube_bin
+    - role: kubelet
+    - role: kube_join

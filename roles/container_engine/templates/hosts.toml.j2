@@ -1,0 +1,3 @@
+server = "{{ item }}"
+[host."http://{{ hostvars[groups.kube_control_plane[0]].ansible_host }}"]
+  capabilities = ["pull", "resolve", "push"]

@@ -1,0 +1,35 @@
+---
+# tasks file for bootstrap_os
+- name: "创建相关目录"
+  ansible.builtin.import_tasks:
+    file: os_dirs.yml
+
+- name: "操作系统基线配置"
+  ansible.builtin.import_tasks:
+    file: os_base.yml
+
+- name: "安装基础软件包"
+  ansible.builtin.include_tasks:
+    file: os_pkgs.yml
+  when: packages_enabled | bool
+    
+- name: "配置时间同步服务"
+  ansible.builtin.include_tasks:
+    file: os_chrony.yml
+  when: chrony_enabled | bool
+  
+- name: "加载内核模块和参数"
+  ansible.builtin.import_tasks:
+    file: os_kernel.yml
+
+- name: "优化文件句柄限制"
+  ansible.builtin.import_tasks:
+    file: os_limits.yml
+
+- name: "配置前置条件（calico）"
+  ansible.builtin.include_tasks:
+    file: os_calico.yml
+  when: cni_network_type == "calico"
+
+- name: "立即执行已通知的 Handler"
+  ansible.builtin.meta: flush_handlers
